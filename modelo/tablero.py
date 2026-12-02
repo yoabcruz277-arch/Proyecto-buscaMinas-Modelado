@@ -27,5 +27,73 @@ class tablero:
                 fila_actual.append(Casilla())
             self.casillas.append(fila_actual)
 
+    def _obtener_vecinos(self,fila,columna ):
+        """
+        Metodo que devuleve  una lista con las coordenadas (fila, columna) válidas de las casillas vecinas
+        """
+        if not(0 <= fila < self.numero_columnas and 0 <= columna <self.numero_columnas):
+            raise IndexError("LA casilla esta fuera del rango del tablero")
+        vecinos=[]
+        for desplazamiento_fila in [-1, 0, 1]:
+            for desplazamiento_columna in [-1, 0, 1]:
+                if desplazamiento_fila == 0 and desplazamiento_columna == 0:
+                    continue
+
+                fila_vecina = fila + desplazamiento_fila
+                columna_vecina = columna + desplazamiento_columna
+
+                if 0 <= fila_vecina < self.numero_filas and 0 <= columna_vecina < self.numero_columnas:
+                    vecinos.append((fila_vecina, columna_vecina))
+
+        return vecinos
+
+    def colocar_minas (self,fila_segura: int =None, columna_segura: int =None, coordenadas_fijas:list[tuple[int,int]]=None): 
+        if coordenadas_fijas is not None:
+            if len(coordenadas_fijas) != self.numero_minas:
+                raise ValueError("La cantidad de coordenadas fijas no coincide con numero_minas.")
+
+            for fila, columna in coordenadas_fijas:
+                if not (0 <= fila < self.numero_filas and 0 <= columna < self.numero_columnas):
+                    raise ValueError("Una coordenada fija está fuera de los límites del tablero.")
+                self.casillas[fila][columna].tiene_mina = True
+        else:
+            coordenadas_disponibles = []
+            for fila in range(self.numero_filas):
+                for columna in range(self.numero_columnas):
+                    if (fila, columna) != (fila_segura, columna_segura):
+                        coordenadas_disponibles.append((fila, columna))
+
+            minas_elegidas = random.sample(coordenadas_disponibles, self.numero_minas)
+            for fila, columna in minas_elegidas:
+                self.casillas[fila][columna].tiene_mina = True
+
+        self._contar_minas_vecinas()
+
+    def _contar_minas_vecinas(self) :
+        """Calcula y asigna el número de minas vecinas para cada casilla sin mina."""
+        for fila in range(self.numero_filas):
+            for columna in range(self.numero_columnas):
+                if self.casillas[fila][columna].tiene_mina:
+                    continue
+
+                contador = 0
+                for fila_vecina, columna_vecina in self._obtener_vecinos(fila, columna):
+                    if self.casillas[fila_vecina][columna_vecina].tiene_mina:
+                        contador += 1
+
+                self.casillas[fila][columna].minas_vecinas = contador
+
+
+
+
+
+    
+    def cambiar_bandera(self,fila:int,columna:int):
+        pass
+    def descubrir(self,fila:int,columna:int):
+        pass
+
+
+
 
     
