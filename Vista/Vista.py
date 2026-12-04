@@ -259,15 +259,15 @@ class CasillaVista:
         """
         self._etiqueta.config(
             text=texto,
-            bg=fondo,
+            bg=fondo,   #Background
             relief=relieve,
-            fg=color_texto,
+            fg=color_texto,   #Foreground
             image=imagen if imagen is not None else self._imagenes.transparente,
         )
 
     def _clic_izquierdo(self, evento):
         """
-        Cuando tkinter dispara un .bind(), envía un objeto evento con datos del ratón
+        Cuando tkinter da un .bind(), envía un objeto evento con datos del ratón
         que lo recibimos y  llamamos a la función de VistaBuscaminas pasándole nuestra 
         self.fila y self.columna
         """
@@ -277,9 +277,220 @@ class CasillaVista:
         self._al_clic_derecho(self.fila, self.columna)
 
 
-
+class Vista:
+    """Ventana principal de controles, banner de estado y tablero."""
+    def __init__(self,nombres_niveles):
+            self._controlador=None
+            self._casillas=[] #Matriz con todos los objetos de CasillaVista
+            self._bloqueado=False #Cuando se gane o se pierda se vuelve true para bloquear los clics en el tablero hasta que se inicie otra partida
+            self._hubo_primera_jugada=False #Para que el reloj inicie en la primera jugada
     
+            # Ventana estándar (movible por su barra superior y con tamaño estable)
+            self._ventana_prinicipal=ventana.Tk()  #Crea la ventana principal
+            self._ventana_prinicipal.title("Buscaminas")
+            self._ventana_prinicipal.resizable(False,False) #Para que no se vea fea las esquinas, pero deja moverla por la pantalla
+            self._ventana_prinicipal.protocol("WM_DELETE_WINDOW", self._cerrar) #Es paraa que se detenga primero el temporizador antes del tache y no haya errores 
+    
+            self._imagenes=GestorImagenes()
+            self._tema_actual=TEMAS_NIVEL.get(nombres_niveles[0],TEMAS_NIVEL["Fácil"]) #Para el nivel fácil
+    
+            self._crear_panel_superior(nombres_niveles)  
+            self._crear_banner_alerta() #Espacio del mensaje gano o perdio
+    
+            self._marco_tablero=ventana.Frame(self._ventana_prinicipal,padx=6,pady=6) #tamaño
+            self._marco_tablero.pack(padx=12,pady=(4,12)) #Para que queden en orden vertical (arriba hacia abajo) 
+    
+            self._temporizador=Temporizador(self._ventana_prinicipal, self._mostrar_tiempo) #para todo lo del temporizador
+            self._aplicar_tema_ventana(nombres_niveles[0]) #Depende del nivel
 
+    #Para el Controlador!!!! 
+    def set_controlador(self, controlador):
+        """Referencia al Controlador"""
+        self._controlador=controlador 
+    
+    def start(self):
+        """Pide el primer tablero y hace el loop de la ventana"""
+        self._nueva_partida()
+        self._ventana_prinicipal.mainloop()  #lo del tkinter clásico
 
+    def construir_tablero(self, filas, columnas):
+        """Limpia el anterior tablero y hace nuevas casillas"""
+        for widget in self._marco_tablero.winfo_children(): #Recorre los cuadros de la anterior partida
+            widget.destroy() #Los destruye
+        self._casillas=[] #
+        for fila in range(filas): #En estos dos ciclos, crea cada casilla y la mete a casillas de la fila
+            casillas_de_fila=[]
+            for columna in range(columnas):
+                casilla=CasillaVista(
+                    self._marco_tablero, fila, columna, self._clic_izquierdo, self._clic_derecho, self._imagenes, self._tema_actual
+                )
+                casillas_de_fila.append(casilla) #La agrega
+            self._casillas.append(casillas_de_fila) #Al terminar la fila la agrega a casillas
+        self._temporizador.reiniciar()
+        self._hubo_primera_jugada=False
+        self._bloqueado=False
+        self._limpiar_banner_alerta()
+
+    def dibujar_casilla(self,fila,columna,estado,numero=0):
+        """Actualiza una casilla específica."""
+        self._casillas[fila][columna].dibujar(estado,numero) #Busca el bojeto y se repinta
+
+    def mostrar_victoria(self):
+        segundos=self._temporizador.segundos_pasados()
+        self._terminar_partida(
+            f"GANASTE 🗣️🔥 en {segundos}s",
+            fondo_alerta="#1E8449", #Texto verde
+        )
+
+    def mostrar_derrota(self):
+        segundos=self._temporizador.segundos_pasados()
+        self._terminar_partida(
+            f"PERDISTE 😹😹 explotó una mina en {segundos}s. Picale a 'Nueva partida'",
+            fondo_alerta="#B71C1C",  #Texto rojo
+        )
+
+    def _crear_panel_superior(self, nombres_niveles):
+        """Construcción interfaz panel"""
+        self._panel_superior = ventana.Frame(self._ventana_prinicipal,padx=10,pady=8) #Contenedor horizontal para los controles
+        self._panel_superior.pack(side="top",fill="x",padx=12,pady=(10, 0)) #El fill hace que se estire a todo lo ancho la ventana
+        self._etiqueta_nivel=ventana.Label(
+            self._panel_superior,text="NIVEL:",font=FUENTE_TITULOS
+        )
+        self._etiqueta_nivel.pack(side="left",padx=(0, 5))
+        self._variable_nivel=ventana.StringVar(value=nombres_niveles[0]) #Tiene el texto seleccionado acutal de fácil,medio o difícil
+        selector=ttk.Combobox( #Menu desplegable para elegir nivel (despliega las opciones)
+            self._panel_superior, #Contenedor del selector
+            textvariable=self._variable_nivel, #Lo contecta al nivel (que se eligió) guardandolo 
+            values=list(nombres_niveles), #Lista de opciones
+            state="readonly",  #Hace que no se pueda escribir, por ende solo elegir opciones
+            width=9, 
+            font=FUENTE_TITULOS,
+        )
+        selector.pack(side="left",padx=4)  #Hace visible el menu 
+        selector.bind("<<ComboboxSelected>>",self._al_elegir_nivel) #Conecta a un evento, con el clic que selecciono el nivel
+
+        #La cara de Geometry Dash al lado del selector de dificultad
+        self._etiqueta_cara_nivel=ventana.Label(self._panel_superior)
+        self._etiqueta_cara_nivel.pack(side="left", padx=(4, 10))
+
+        boton_nueva=ventana.Button( #Boton de nueva partida 
+            self._panel_superior,
+            text="Nueva partida",
+            font=FUENTE_TITULOS,
+            bg="#FFFFFF",
+            fg="#111111",
+            relief="raised",
+            padx=8,
+            command=self._nueva_partida,
+        )
+        boton_nueva.pack(side="left", padx=5) #Se acomode de izquierda a derecha de que nivel,menú,cara,nueva partida
+
+        # Botón rojo de cierre (✕)
+        boton_cerrar=ventana.Button(
+            self._panel_superior,
+            text="✕",
+            font=("Arial",11,"bold"),
+            bg="#D32F2F",
+            fg="#FFFFFF",
+            activebackground="#B71C1C",
+            activeforeground="#FFFFFF",
+            width=3,
+            relief="raised",
+            command=self._cerrar,
+        )
+        boton_cerrar.pack(side="right",padx=(10, 0)) #Para que el tache este en la esquina derecha
+
+        self._etiqueta_tiempo=ventana.Label( #El reloj
+            self._panel_superior, text="Tiempo: 0 s", font=FUENTE_RELOJ
+        )
+        self._etiqueta_tiempo.pack(side="right",padx=8)
+
+    def _crear_banner_alerta(self):
+        """Crea el espacio donde estara el mensaje de cuando se gane o se pierda"""
+        self._etiqueta_mensaje=ventana.Label(
+            self._ventana_prinicipal, text="",height=1,font=FUENTE_ALERTA,pady=4  #El height=1 reserva el espacio vertical de un texto
+        )
+        self._etiqueta_mensaje.pack(fill="x", padx=12, pady=(6,2))
+
+    def _aplicar_tema_ventana(self, nombre_nivel):
+            """
+            Lee el diccionario de colores del nivel elegido, repinta el fondo de la ventana,
+            el panel superior, el borde del tablero y actualiza la cara del Geometry Dash al lado del selector.
+            Cambia los colores de fondo y la cara según la dificultad elegida
+            """
+            self._tema_actual=TEMAS_NIVEL.get(nombre_nivel,TEMAS_NIVEL["Fácil"])
+    
+            fondo_v=self._tema_actual["fondo_ventana"]
+            fondo_p=self._tema_actual["fondo_panel"]
+            texto_p=self._tema_actual["texto_panel"]
+    
+            self._ventana_prinicipal.config(bg=fondo_v)   #RECORDAR de dibujar: bg=color de fondo
+            self._panel_superior.config(bg=fondo_p)
+            self._etiqueta_nivel.config(bg=fondo_p, fg=texto_p) #RECORDAR de dibujar: fg= color del texto
+            self._etiqueta_cara_nivel.config(bg=fondo_p)
+            self._etiqueta_tiempo.config(bg=fondo_p, fg=self._tema_actual["color_tiempo"])
+            self._marco_tablero.config(bg=self._tema_actual["borde_tablero"])
+            self._limpiar_banner_alerta()
+    
+            clave_icono=self._tema_actual["icono_nivel"]
+            imagen_cara=self._imagenes.caras_nivel.get(clave_icono)
+            if imagen_cara is not None:
+                self._etiqueta_cara_nivel.config(image=imagen_cara,text="")
+            else:
+                respaldos={"easy": "🙂","hard": "😠","demon": "😈"} #Respaldo por si no descargo el pillow
+                self._etiqueta_cara_nivel.config(
+                    image="",text=respaldos.get(clave_icono, ""),font=("Arial", 14)
+                )
+
+    def _limpiar_banner_alerta(self):
+            self._etiqueta_mensaje.config(
+                text="",
+                bg=self._tema_actual["fondo_ventana"],
+                fg=self._tema_actual["texto_panel"],
+            )
+
+    def _al_elegir_nivel(self, evento):
+        self._nueva_partida()
+
+    def _nueva_partida(self):
+        """
+        Obtiene el texto del selector (.get()), pinta los colores de ese tema y 
+        le pide al Controlador que cree el tablero nuevo
+        """
+        nombre_nivel = self._variable_nivel.get()
+        self._aplicar_tema_ventana(nombre_nivel)
+        self._controlador.new_game(nombre_nivel)
+
+    def _clic_izquierdo(self, fila, columna):
+        if self._bloqueado: #Revisa si la partida ya termino
+            return
+        self._registrar_jugada() #Es para que empiece el temporizador en el primer clic
+        self._controlador.descubrir_casilla(fila, columna) #Para la acción
+
+    def _clic_derecho(self, fila, columna):
+        if self._bloqueado: #Revisa si la partida ya termino
+            return
+        self._registrar_jugada() #Es para que empiece el temporizador en el primer clic
+        self._controlador.alternar_bandera(fila, columna) #Para la acción
+
+    def _registrar_jugada(self):
+        """Inicia el temporizador únicamente en la primera jugada"""
+        if not self._hubo_primera_jugada: 
+            self._hubo_primera_jugada=True
+            self._temporizador.iniciar()
+
+    def _terminar_partida(self, mensaje, fondo_alerta):
+        """Detiene el reloj, bloquea clics y pinta el banner con letras blancas sobre fondo verde o rojo"""
+        self._temporizador.detener()
+        self._bloqueado=True
+        self._etiqueta_mensaje.config(text=mensaje,bg=fondo_alerta,fg="#FFFFFF")
+
+    def _mostrar_tiempo(self, segundos):
+        self._etiqueta_tiempo.config(text=f"Tiempo: {segundos} s")
+
+    def _cerrar(self):
+        """Detiene el reloj y cierra la ventana por completo"""
+        self._temporizador.detener()
+        self._ventana_prinicipal.destroy()
 
 
