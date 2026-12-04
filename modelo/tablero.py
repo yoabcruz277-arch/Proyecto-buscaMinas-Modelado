@@ -1,6 +1,8 @@
 import random
 from modelo.casilla import Casilla 
-class tablero:
+from Controlador.obs import Sujeto
+
+class tablero(Sujeto):
     """
     Clase que representa el tablero del juego Buscaminas y controla su estado y reglas.
 
@@ -13,7 +15,8 @@ class tablero:
         casillas (list[list[Casilla]]): Matriz bidimensional de objetos Casilla.
     """
     def __init__(self,filas , columnas,minas):
-        if not (filas>0 and columnas>0)and(0<minas<filas*columnas):
+        super().__init__()
+        if not (filas > 0 and columnas > 0 and 0 < minas < filas * columnas):
             raise ValueError(" Las DIMENSIONES del tablero son INVALIDAS o el NUMERO de MINAS sobrepasa el total de casillas")
         self.numero_minas=minas
         self.numero_filas= filas
@@ -31,7 +34,7 @@ class tablero:
         """
         Metodo que devuleve  una lista con las coordenadas (fila, columna) válidas de las casillas vecinas
         """
-        if not(0 <= fila < self.numero_columnas and 0 <= columna <self.numero_columnas):
+        if not (0 <= fila < self.numero_filas and 0 <= columna < self.numero_columnas):
             raise IndexError("LA casilla esta fuera del rango del tablero")
         vecinos=[]
         for desplazamiento_fila in [-1, 0, 1]:
@@ -83,15 +86,36 @@ class tablero:
 
                 self.casillas[fila][columna].minas_vecinas = contador
 
-
-
-
-
-    
     def cambiar_bandera(self,fila:int,columna:int):
-        pass
+        
+        
+        
+        
+        
+        # ESTO TIENE QUE IR AL FINAL DEL METODO.
+        
+        evento = {
+            "casillas_modificadas": [(fila, columna)],
+            "fin_juego": self.fin_juego,
+            "victoria": self.victoria,
+            "mina_explotada": None,
+        }
+        self.notificar_observadores(evento)
+    
     def descubrir(self,fila:int,columna:int):
-        pass
+
+
+
+
+        # ESTO TIENE QUE IR AL FINAL DEL METODO.
+        
+        evento = {
+            "casillas_modificadas": modificadas,
+            "fin_juego": self.fin_juego,
+            "victoria": self.victoria,
+            "mina_explotada": explotada,
+        }
+        self.notificar_observadores(evento)
 
 
 

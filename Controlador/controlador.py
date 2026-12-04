@@ -1,4 +1,4 @@
-from factory import TableroFact
+from Controlador.factory import TableroFact
 
 class ControladorBuscaminas:
     "Ya este es el controlador por asi decirlo general entre Vista y Modelo"
@@ -28,7 +28,7 @@ class ControladorBuscaminas:
         )
         self.vista.reiniciar_temporizador()
 
-    def manejar_clic_der(self, fila: int, columna: int) -> None:
+    def manejar_clic_derecho(self, fila: int, columna: int) -> None:
         if self.juego_terminado or self.modelo is None:
             return
 

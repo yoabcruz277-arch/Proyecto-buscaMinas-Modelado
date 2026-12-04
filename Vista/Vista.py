@@ -3,7 +3,7 @@ voy a hacer comentarios propios para que ustedes
 tmb entiendan qlq, ahi le cambian.
 Para que funcione el doc o lo que sea
 """
-
+from Controlador.obs import Observador
 
 #Biblioteca que es para hacer la interfaz
 import tkinter as ventana
@@ -276,15 +276,16 @@ class CasillaVista:
     def _clic_derecho(self, evento):
         self._al_clic_derecho(self.fila, self.columna)
 
-
-class Vista:
+# Hereda Observador de obs en Controlador.
+class Vista(Observador):
     """Ventana principal de controles, banner de estado y tablero."""
     def __init__(self,nombres_niveles):
             self._controlador=None
+            self._modelo=None
             self._casillas=[] #Matriz con todos los objetos de CasillaVista
             self._bloqueado=False #Cuando se gane o se pierda se vuelve true para bloquear los clics en el tablero hasta que se inicie otra partida
             self._hubo_primera_jugada=False #Para que el reloj inicie en la primera jugada
-    
+
             # Ventana estándar (movible por su barra superior y con tamaño estable)
             self._ventana_prinicipal=ventana.Tk()  #Crea la ventana principal
             self._ventana_prinicipal.title("Buscaminas")
@@ -307,12 +308,46 @@ class Vista:
     def set_controlador(self, controlador):
         """Referencia al Controlador"""
         self._controlador=controlador 
-    
+
+    def set_modelo(self, modelo):
+        """Referencia de solo lectura para consultar el estado de las casillas al pintar."""
+        self._modelo = modelo
+
     def start(self):
         """Pide el primer tablero y hace el loop de la ventana"""
         self._nueva_partida()
         self._ventana_prinicipal.mainloop()  #lo del tkinter clásico
 
+    def actualizar(self, evento: dict) -> None:
+        if self._modelo is None:
+            return
+
+        mina_explotada = evento.get("mina_explotada")
+
+        for fila, col in evento["casillas_modificadas"]:
+            casilla = self._modelo.casillas[fila][col]
+
+            if (fila, col) == mina_explotada:
+                self.dibujar_casilla(fila, col, EstadoVisual.MINA_EXPLOTADA)
+            elif casilla.tiene_mina and evento["fin_juego"] and not evento["victoria"]:
+                self.dibujar_casilla(fila, col, EstadoVisual.MINA)
+            elif not casilla.descubierta:
+                if casilla.tiene_bandera:
+                    self.dibujar_casilla(fila, col, EstadoVisual.BANDERA)
+                else:
+                    self.dibujar_casilla(fila, col, EstadoVisual.CUBIERTA)
+            else:
+                if casilla.minas_vecinas == 0:
+                    self.dibujar_casilla(fila, col, EstadoVisual.VACIA)
+                else:
+                    self.dibujar_casilla(fila, col, EstadoVisual.NUMERO, casilla.minas_vecinas)
+
+        if evento["fin_juego"]:
+            if evento["victoria"]:
+                self.mostrar_victoria()
+            else:
+                self.mostrar_derrota()
+                
     def construir_tablero(self, filas, columnas):
         """Limpia el anterior tablero y hace nuevas casillas"""
         for widget in self._marco_tablero.winfo_children(): #Recorre los cuadros de la anterior partida
@@ -492,5 +527,3 @@ class Vista:
         """Detiene el reloj y cierra la ventana por completo"""
         self._temporizador.detener()
         self._ventana_prinicipal.destroy()
-
-
