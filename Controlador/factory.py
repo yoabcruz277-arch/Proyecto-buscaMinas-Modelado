@@ -1,7 +1,7 @@
 from modelo.tablero import tablero
 
 class TableroFact:
-    """Esta es la factory que se encarga de crear los tableros segun la dificultad"""
+    """Factory encargada de construir instancias de tablero según la dificultad."""
 
     CONFIGURACIONES = {
         "Fácil": (9, 9, 10),
@@ -10,13 +10,10 @@ class TableroFact:
     }
 
     @classmethod
-    def crea_tablero(cls, nivel: str) -> tablero:
-        "Aqui es donde se verifica el nivel ingresado y se crea"
-        
+    def crear_tablero(cls, nivel: str) -> tablero:
+        """Verifica que el nivel exista y devuelve un tablero configurado."""
         if nivel not in cls.CONFIGURACIONES:
-            raise ValueError(f"Ingersa una dificultad valida: {nivel}")
-        
+            raise ValueError(f"Ingresa una dificultad válida: {nivel}")
+
         filas, columnas, minas = cls.CONFIGURACIONES[nivel]
-        nuevo_tablero = tablero(filas, columnas, minas)
-        
-        return nuevo_tablero
+        return tablero(filas, columnas, minas)

@@ -1,15 +1,15 @@
-from abc import ABC, abstractmethod 
+from abc import ABC, abstractmethod
 
 class Observador(ABC):
-    "No se documentar aqui xd, pero esta es una interfaz que debe de implementar VISTA."
-    "Acuerdate serchez de hacer esta porqueria, recibe un dict y no regresa nada."
+    """Interfaz que debe implementar la Vista para recibir notificaciones del Modelo."""
+
     @abstractmethod
-    def acrualizar(self, evento:dict) -> None:
+    def actualizar(self, evento: dict) -> None:
         pass
 
 class Sujeto:
-    "Hereda de modelo y es la que notifica de cambios."
-    "Metodos de control para las listas de obs"
+    """Clase base de la que hereda el Modelo para notificar cambios a sus observadores."""
+
     def __init__(self):
         self._observadores: list[Observador] = []
 
