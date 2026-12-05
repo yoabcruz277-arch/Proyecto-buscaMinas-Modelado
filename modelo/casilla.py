@@ -22,7 +22,7 @@ class Casilla:
         Entra en operación solo si la casilla sigue cubierta (oculta).
         """
         if not self.descubierta:
-            self.tiene_bandera = not self.tiene_banderaß
+            self.tiene_bandera = not self.tiene_bandera
 
 
 
