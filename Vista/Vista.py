@@ -329,7 +329,7 @@ class Vista(Observador):
 
             if (fila, col) == mina_explotada:
                 self.dibujar_casilla(fila, col, EstadoVisual.MINA_EXPLOTADA)
-            elif casilla.tiene_mina and evento["fin_juego"] and not evento["victoria"]:
+            elif casilla.hay_mina and evento["fin_juego"] and not evento["victoria"]:
                 self.dibujar_casilla(fila, col, EstadoVisual.MINA)
             elif not casilla.descubierta:
                 if casilla.tiene_bandera:
